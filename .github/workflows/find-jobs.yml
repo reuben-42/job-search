@@ -1,0 +1,59 @@
+name: Find jobs
+
+on:
+  schedule:
+    # Times are UTC. This is 8:23pm, 2:23am, 8:23am and 2:23pm in Toronto (an hour later in summer).
+    - cron: "23 1,7,13,19 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: What to run
+        type: choice
+        options: [dry run, real run, test Discord]
+        default: dry run
+
+permissions:
+  contents: write        # to save state.json
+
+concurrency:
+  group: find-jobs       # never two runs at once
+
+jobs:
+  find:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Find jobs
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          MODE: ${{ inputs.mode }}
+          PYTHONUNBUFFERED: "1"
+        run: |
+          if [ -z "$MODE" ] && { [ -z "$NOTION_TOKEN" ] || [ -z "$DISCORD_WEBHOOK_URL" ]; }; then
+            echo "::notice::Not set up yet: add the NOTION_TOKEN and DISCORD_WEBHOOK_URL secrets."
+            exit 0          # so scheduled runs don't email you a failure before setup is done
+          fi
+          case "$MODE" in
+            "dry run") python -m finder.main --dry-run ;;
+            "test Discord") python -m finder.main --test-alert ;;
+            *) python -m finder.main ;;
+          esac
+      - name: Save progress
+        if: ${{ !cancelled() && inputs.mode != 'dry run' && inputs.mode != 'test Discord' }}
+        run: |
+          [ -f state.json ] || exit 0
+          git config user.name "job-finder"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Save progress"
+          git pull --rebase && git push

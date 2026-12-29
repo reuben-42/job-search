@@ -1,0 +1,86 @@
+# Everything you might want to change lives here.
+
+notion_database_id: 444e3c14-0d2e-81eb-a6bc-e64be5369ad6   # the Applications table in your Job Tracker
+
+# ---- What counts as a job for you -------------------------------------------
+target_year: 2027
+include_us: false          # true also adds jobs in the United States
+max_age_days: 60           # skip jobs a list posted longer ago than this
+timezone: America/Toronto
+
+# A title must match at least one of these (case-insensitive patterns).
+keep_titles:
+  - software|developer|programm(er|ing)|full[- ]?stack|front[- ]?end|back[- ]?end|\bweb\b|\bmobile\b|\bios\b|android
+  - \bdata\b|analytics|\banalyst\b|business intelligence|\bbi\b
+  - \bai\b|\bml\b|machine learning|deep learning|artificial intelligence|\bllm|computer vision|\bnlp\b|agentic|gen ?ai\b
+  - \bgpu\b|compiler|inference|research engineer|game engine|math libraries|financial engineering
+  - \bcloud\b|devops|\bsre\b|reliability engineer|infrastructure|\bplatform\b
+  - cyber|(information|application|network|it) security|security (engineer|analyst|developer)
+  - \bit\b|information technology|\btechnology\b|technical (product|program|consult|analyst|system)
+  - \bqa\b|quality engineering|test automation|\bsdet\b|automation
+  - quant(itative)?\b|model(l)?ing
+  - computer (science|engineer)|systems? (analyst|developer|engineer)|firmware|embedded|robotics
+
+# A title matching one of these is skipped...
+drop_titles:
+  - mechanical|civil engineer|chemical|electrical|drilling|geolog|\bhvac\b
+  - analog|silicon|photonic|serdes|\brtl\b|\basic\b|physical design|\blayout\b|hardware|\bcircuit
+  - marketing|\bsales\b|social media|recruit|\blegal\b|\bmarket analyst\b|category management|\baudit\b|\btax\b
+  - nurs(e|ing)|clinical|pharma
+# ...unless it also matches this one.
+drop_unless:
+  software|developer|\bai\b|\bml\b|machine learning|compiler|\bgpu\b|data (engineer|scien|analy)|analytics
+
+# Different names for the same employer.
+company_aliases:
+  royal bank of canada: rbc
+  bank of montreal: bmo
+  bmo financial group: bmo
+  igm financial: igm
+  ontario power generation: opg
+  philip morris international: rothmans benson hedges
+  coca-cola canada bottling: coke canada bottling
+  td bank: td
+  the toronto-dominion bank: td
+  toronto-dominion bank: td
+  bank of nova scotia: scotiabank
+  canadian imperial bank of commerce: cibc
+  canadian national railway: cn
+
+# ---- Alerts -----------------------------------------------------------------
+deadline_alert_days: 3     # first reminder this many days before a deadline
+last_call_days: 1          # second and final reminder
+max_jobs_in_alert: 15      # the rest are counted, and all of them are in Notion
+
+# ---- Reading each posting ---------------------------------------------------
+seconds_between_requests: 2    # per website, so we don't get blocked
+max_refills_per_run: 25        # rows with missing details to try again each run
+max_refill_attempts: 3
+
+# ---- Job lists --------------------------------------------------------------
+lists:
+  - name: SimplifyJobs
+    type: json
+    url: https://raw.githubusercontent.com/SimplifyJobs/Summer2027-Internships/dev/.github/scripts/listings.json
+  - name: Canadian Tech Internships
+    type: table
+    url: https://raw.githubusercontent.com/negarprh/Canadian-Tech-Internships-2027/main/README.md
+  - name: SpeedyApply SWE (international)
+    type: table
+    url: https://raw.githubusercontent.com/speedyapply/2027-SWE-College-Jobs/main/INTERN_INTL.md
+  - name: SpeedyApply AI (international)
+    type: table
+    url: https://raw.githubusercontent.com/speedyapply/2027-AI-College-Jobs/main/INTERN_INTL.md
+  # These two only hold US jobs, so they're read only when include_us is true.
+  - name: SpeedyApply SWE (US)
+    type: table
+    us_only: true
+    url: https://raw.githubusercontent.com/speedyapply/2027-SWE-College-Jobs/main/README.md
+  - name: SpeedyApply AI (US)
+    type: table
+    us_only: true
+    url: https://raw.githubusercontent.com/speedyapply/2027-AI-College-Jobs/main/README.md
+  # Last, because its links are redirects.
+  - name: vanshb03
+    type: json
+    url: https://raw.githubusercontent.com/vanshb03/Summer2027-Internships/dev/.github/scripts/listings.json
