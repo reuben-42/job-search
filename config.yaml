@@ -5,7 +5,7 @@ notion_database_id: 444e3c14-0d2e-81eb-a6bc-e64be5369ad6   # the Applications ta
 # ---- What counts as a job for you -------------------------------------------
 target_year: 2027
 include_us: false          # true also adds jobs in the United States
-max_age_days: 60           # skip jobs a list posted longer ago than this
+start_date: 2026-12-21     # skip jobs posted before this day; move it earlier to pull in older ones
 timezone: America/Toronto
 
 # A title must match at least one of these (case-insensitive patterns).

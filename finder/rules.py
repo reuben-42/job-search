@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import re
-from datetime import date
 from urllib.parse import unquote, urlsplit
 
 from .models import Job
@@ -64,7 +63,7 @@ def link_words(url: str) -> str:
     return re.sub(r"[-_/+]+", " ", unquote(urlsplit(url).path))
 
 
-def why_skip(job: Job, cfg: dict, today: date) -> str:
+def why_skip(job: Job, cfg: dict) -> str:
     """Empty string means keep it."""
     if not place_ok(job, cfg["include_us"]):
         return "not in Canada"
@@ -74,12 +73,12 @@ def why_skip(job: Job, cfg: dict, today: date) -> str:
         return "grad students or new grads"
     if not field_ok(job.title, cfg):
         return "different field"
-    if job.posted and (today - job.posted).days > cfg["max_age_days"]:
-        return "too old"
+    if job.posted and job.posted < cfg["start_date"]:
+        return f"posted before {cfg['start_date']}"
     return ""
 
 
-def choose(jobs: list[Job], cfg: dict, known, today: date) -> tuple[list[Job], dict[str, int]]:
+def choose(jobs: list[Job], cfg: dict, known) -> tuple[list[Job], dict[str, int]]:
     """Pick the jobs worth adding. Lists disagree, so a job one list calls closed, grad-only or a
     different term isn't kept just because another list leaves that out."""
     from .match import Matcher
@@ -91,7 +90,7 @@ def choose(jobs: list[Job], cfg: dict, known, today: date) -> tuple[list[Job], d
 
     survivors = []
     for job in jobs:
-        why = "closed" if job.closed else why_skip(job, cfg, today)
+        why = "closed" if job.closed else why_skip(job, cfg)
         if not why:
             survivors.append(job)
             continue

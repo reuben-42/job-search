@@ -90,18 +90,39 @@ def test_level():
     assert not rules.level_ok(job(degrees=["PhD", "Master's"]))
 
 
+def test_start_date():
+    old, first = job(posted=date(2026, 12, 20)), job(posted=date(2026, 12, 21), url="https://acme.com/jobs/99999")
+    assert rules.choose([old, first], CFG, matcher())[0] == [first]
+
+
+def test_jobs_already_looked_at_are_not_opened_again(world):
+    world.jobs = [job(terms=["Summer 2027"]), job("Data Analyst Intern", url="https://acme.com/jobs/777", terms=["Summer 2027"])]
+    world.pages = {"*": standard()}
+    opened = []
+    get = FakeWeb.get
+    FakeWeb.get = lambda self, url: opened.append(url) or get(self, url)
+    try:
+        main.main([])
+        assert len(opened) == 2
+        world.jobs.append(job("ML Intern", url="https://acme.com/jobs/888", terms=["Summer 2027"]))
+        main.main([])
+        assert opened[2:] == ["https://acme.com/jobs/888"]
+    finally:
+        FakeWeb.get = get
+
+
 def test_repost_survives_but_same_closed_link_does_not():
     old = job("Developer Intern", "RBC", WD, closed=True)
     repost = job("Developer Intern", "RBC", WD + "-1")
-    assert rules.choose([old, repost], CFG, matcher(), TODAY)[0] == [repost]
-    assert rules.choose([old, job("Developer Intern", "RBC", WD)], CFG, matcher(), TODAY)[0] == []
+    assert rules.choose([old, repost], CFG, matcher())[0] == [repost]
+    assert rules.choose([old, job("Developer Intern", "RBC", WD)], CFG, matcher())[0] == []
 
 
 def test_another_list_can_reveal_the_wrong_term_or_grad_only():
     vague, winter = job(url="https://acme.com/a"), job(url="https://x.com/b", terms=["Winter 2027"])
-    assert rules.choose([vague, winter], CFG, matcher(), TODAY)[0] == []
+    assert rules.choose([vague, winter], CFG, matcher())[0] == []
     grad = job(degrees=["PhD"], url="https://acme.com/jobs/12345?ref=x")
-    assert rules.choose([grad, job(terms=["Summer 2027"])], CFG, matcher(), TODAY)[0] == []
+    assert rules.choose([grad, job(terms=["Summer 2027"])], CFG, matcher())[0] == []
 
 
 # ---- matching

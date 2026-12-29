@@ -29,7 +29,7 @@ Never put either one in a file, a commit or a chat.
 
 1. `test Discord` sends one hello message.
 2. `dry run` reads your tracker and lists what it would add, without changing anything.
-3. `real run` adds the jobs. The first one is long, because it opens a couple of hundred postings.
+3. `real run` adds the jobs. The first one is long, because it opens every matching posting since the start date.
 
 After that it runs by itself at about 2:23 and 8:23, morning and evening, Toronto time. GitHub can start it late.
 
@@ -39,9 +39,14 @@ After that it runs by itself at about 2:23 and 8:23, morning and evening, Toront
 - To add a job yourself, make a row, paste the **Posting link** and leave the status on **To apply**. The next run fills in what it can. It never changes something you typed.
 - Each deadline gets two reminders: 3 days before and the day before.
 
+## What it remembers
+
+`start_date` in `config.yaml` is the earliest posting date it considers. `state.json` lists every job it has already added
+or ruled out after opening, so later runs only open new ones. Don't delete `state.json`.
+
 ## Changing things
 
-Everything adjustable is in `config.yaml`: job titles to keep or skip, US jobs, how old a posting can be, reminder timing and the lists.
+Everything adjustable is in `config.yaml`: job titles to keep or skip, US jobs, the start date, reminder timing and the lists.
 
 ## Good to know
 

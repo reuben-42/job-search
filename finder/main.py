@@ -208,7 +208,7 @@ def main(argv: list[str] | None = None) -> int:
     print("Reading job lists")
     jobs, failed = lists.read_all(cfg, web.get, today)
     known = known_jobs(rows, state, cfg)
-    picked, reasons = rules.choose(jobs, cfg, known, today)
+    picked, reasons = rules.choose(jobs, cfg, known)
     print(f"New jobs that fit: {len(picked)}")
     for why, n in sorted(reasons.items(), key=lambda x: -x[1]):
         print(f"  skipped {n}: {why}")
@@ -240,6 +240,7 @@ def main(argv: list[str] | None = None) -> int:
     except RuntimeError as exc:                                 # kept in state, so they go out next run
         print(f"::error::{exc}")
         code = 1
+    state["last_run"] = today.isoformat()
     save_state(state)
     return code
 
