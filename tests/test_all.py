@@ -79,7 +79,8 @@ def test_term(terms, text, ok):
 @pytest.mark.parametrize("title,ok", [
     ("Software Developer Intern", True), ("AI Engineer Intern - HR", True), ("Mechanical Engineering Co-op", False),
     ("Sales Analytics Intern", True), ("Marketing Content Intern", False), ("GenAI Engineer Co-op", True),
-    ("Risk Analyst Internship", True), ("Analog Layout Intern", False)])
+    ("Risk Analyst Internship", True), ("Analog Layout Intern", False),
+    ("Technical Product Manager Intern", False), ("Product Management Intern - AI Software", False), ("Data Product Developer Intern", True)])
 def test_field(title, ok):
     assert rules.field_ok(title, CFG) is ok
 

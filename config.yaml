@@ -16,10 +16,14 @@ keep_titles:
   - \bgpu\b|compiler|inference|research engineer|game engine|math libraries|financial engineering
   - \bcloud\b|devops|\bsre\b|reliability engineer|infrastructure|\bplatform\b
   - cyber|(information|application|network|it) security|security (engineer|analyst|developer)
-  - \bit\b|information technology|\btechnology\b|technical (product|program|consult|analyst|system)
+  - \bit\b|information technology|\btechnology\b|technical (program|consult|analyst|system)
   - \bqa\b|quality engineering|test automation|\bsdet\b|automation
   - quant(itative)?\b|model(l)?ing
   - computer (science|engineer)|systems? (analyst|developer|engineer)|firmware|embedded|robotics
+
+# A title matching one of these is always skipped.
+never_titles:
+  - product manage(r|ment)|product owner
 
 # A title matching one of these is skipped...
 drop_titles:

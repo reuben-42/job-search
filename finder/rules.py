@@ -54,7 +54,7 @@ def level_ok(job: Job) -> bool:
 def field_ok(title: str, cfg: dict) -> bool:
     def hit(pattern: str) -> bool:
         return bool(re.search(pattern.strip(), title, re.I))
-    if not any(hit(p) for p in cfg["keep_titles"]):
+    if any(hit(p) for p in cfg["never_titles"]) or not any(hit(p) for p in cfg["keep_titles"]):
         return False
     return not any(hit(p) for p in cfg["drop_titles"]) or hit(cfg["drop_unless"])
 
