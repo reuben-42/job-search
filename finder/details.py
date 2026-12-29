@@ -19,14 +19,14 @@ HEADINGS = [
     ("skip", r"^about (?!the |this |you\b)|apply (today|now)|waiting for|in hiring|hiring process|working conditions|additional (information|job)|"
              r"what'?s in it for you|benefits|perks|compensation|salary|pay (type|range)|about us|equal opportunit|diversity|"
              r"accommodat|inclusi|address|job (family|type|summary details)|how to apply|application (process|deadline)|"
-             r"fine print|privacy|disclaimer|work hours|city|country|platform|posted|note$|our (values|commitment)|land acknowledg"),
+             r"fine print|total rewards|our purpose|our promise|privacy|disclaimer|work hours|city|country|platform|posted|note$|our (values|commitment)|land acknowledg"),
     ("basic", r"qualification|requirement|must[- ]have|what you('ll)? (bring|need)|what do you need|who you are|need to see|"
-              r"skills|experience|looking for|ideal candidate|about you|proficiency|you have|education|"
+              r"skills|experience|looking for|talk about you|ideal candidate|about you|proficiency|you have|education|"
               r"exigences|profil|comp[eé]tenc|eligib"),
-    ("responsibilities", r"responsibilit|what (you('ll| will)|will you) (be )?(do|doing|work)|what you'?ll do|the role$|duties|"
+    ("responsibilities", r"responsibilit|typical day|what (you('ll| will)|will you) (be )?(do|doing|work)|what you'?ll do|the role$|duties|"
                          r"day[- ]to[- ]day|you will|accountabilit|your impact|key (tasks|activities)|achieve|opportunity to|"
                          r"responsabilit|t[aâ]ches"),
-    ("about", r"about the|overview|summary|opportunity$|job description|description|who we are|the team|position|program"),
+    ("about", r"about the|aper[cç]u|overview|summary|opportunity$|job description|description|who we are|the team|position|program"),
 ]
 BULLETS = {"li"}
 
@@ -63,8 +63,10 @@ def to_lines(markup: str) -> list[tuple[str, bool]]:
             if l and l != "•":
                 rows.append((l, marked))
     out = []
-    for text, marked in rows:
-        short = len(text) <= 90 and not text.startswith(("•", "- "))
+    for i, (text, marked) in enumerate(rows):
+        short = len(text) <= 90 and not text.startswith(("•", "- ", "* "))
+        # Some sites send plain text, where a heading is just a short line such as "Responsibilities".
+        marked = marked or (short and i + 1 < len(rows) and len(text.split()) <= 6 and text[-1] not in ".,;!" and bool(heading_kind(text)))
         out.append((text, short and (marked or text.endswith((":", "?")) or (text.isupper() and len(text) > 5))))
     return out
 
@@ -347,7 +349,12 @@ def _find_posting(node) -> dict | None:
     return None
 
 
-def _any_page(url: str, web) -> Details | None:
+def believable(end: date | None, today: date) -> date | None:
+    """Some systems fill in an automatic expiry about six months out. That isn't a deadline."""
+    return end if end and (end - today).days <= 120 else None
+
+
+def _any_page(url: str, web, today: date) -> Details | None:
     """Most other career sites embed a standard JobPosting block for search engines."""
     target = url
     if "icims.com" in urlsplit(url).netloc:
@@ -373,17 +380,22 @@ def _any_page(url: str, web) -> Details | None:
                 places.append(", ".join(str(x) for x in (a.get("addressLocality"), a.get("addressRegion"), country) if x))
         d = Details(title=str(posting.get("title") or ""), company=str(org.get("name") or "") if isinstance(org, dict) else "",
                     location="; ".join(dict.fromkeys(p for p in places if p)),
-                    deadline=parse_date(posting.get("validThrough")), posted=parse_date(posting.get("datePosted")),
+                    deadline=believable(parse_date(posting.get("validThrough")), today), posted=parse_date(posting.get("datePosted")),
                     work_mode="Remote" if posting.get("jobLocationType") == "TELECOMMUTE" else "")
         text = str(posting.get("description") or "")
         return fill_from_text(d, html.unescape(text) if "&lt;" in text else text)
-    # SAP SuccessFactors pages (CN, Deloitte, Scotiabank...) mark the text up in the page instead.
-    body = soup.find(attrs={"itemprop": "description"}) or soup.find(class_="jobdescription")
-    if body and len(body.get_text(strip=True)) > 300:
-        name = soup.find(attrs={"itemprop": "title"})
-        meta = lambda p: (t.get("content") or t.get_text(strip=True)) if (t := soup.find(attrs={"itemprop": p})) else ""
-        d = Details(title=name.get_text(" ", strip=True) if name else "", posted=parse_date(meta("datePosted")))
-        return fill_from_text(d, str(body))
+    # SAP SuccessFactors pages (CN, Deloitte, Scotiabank...) spread the text over several blocks.
+    best = ""
+    for css in ('[itemprop="description"]', ".jobdescription", ".joblayouttoken", ".jobDisplay", ".article__content"):
+        blocks = [b for b in soup.select(css) if not any(p in soup.select(css) for p in b.parents)]
+        markup = "".join(f"<div>{b}</div>" for b in blocks)
+        if len(BeautifulSoup(markup, "html.parser").get_text(strip=True)) > 1.2 * len(BeautifulSoup(best, "html.parser").get_text(strip=True)):
+            best = markup
+    if len(BeautifulSoup(best, "html.parser").get_text(strip=True)) > 300:
+        def prop(name: str) -> str:
+            t = soup.find(attrs={"itemprop": name})
+            return (t.get("content") or t.get_text(" ", strip=True)) if t else ""
+        return fill_from_text(Details(title=prop("title"), posted=parse_date(prop("datePosted"))), best)
     return None
 
 
@@ -407,7 +419,7 @@ def read_posting(url: str, web, cache: dict, today: date) -> Details | None:
     elif "recruitee.com" in host:
         d = _recruitee(url, web)
     else:
-        d = _any_page(url, web)
+        d = _any_page(url, web, today)
     if not d or len(d.full_text) < 200:
         return None
     if d.deadline and d.deadline < today:

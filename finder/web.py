@@ -21,7 +21,7 @@ class Web:
         self.session = requests.Session()
         self.session.headers["User-Agent"] = "Mozilla/5.0 (compatible; personal-job-tracker/1.0)"
 
-    def get(self, url: str) -> requests.Response:
+    def get(self, url: str, again: bool = True) -> requests.Response:
         host = urlsplit(url).netloc.lower()
         if urlsplit(url).scheme not in ("http", "https"):
             raise ValueError("not a web link")
@@ -32,6 +32,10 @@ class Web:
             self.sleep(gap)
         try:
             with self.session.get(url, timeout=30, stream=True) as resp:
+                wait = resp.headers.get("Retry-After", "")
+                if resp.status_code == 429 and again and wait.isdigit() and int(wait) <= 90:
+                    self.sleep(int(wait) + 1)           # the site told us when to come back
+                    return self.get(url, again=False)
                 if resp.status_code in (403, 429):
                     self.blocked.add(host)
                     raise Blocked(f"{host} answered {resp.status_code}")

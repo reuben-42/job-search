@@ -49,7 +49,8 @@ def job_line(item: dict) -> str:
     bits = [discord.safe(item["company"], 60)]
     if item.get("place"):
         bits.append(discord.safe(item["place"], 50))
-    bits.append(f"**due {item['due']}**" if item.get("due") else "no deadline listed")
+    bits.append(f"**due {item['due']}**" if item.get("due") else
+                "no deadline listed" if item.get("read", True) else "couldn't open the posting, so check its deadline")
     if item.get("documents"):
         bits.append("needs " + ", ".join(item["documents"]).lower())
     return f"• {discord.link(item['title'], item['url'])}\n  {' · '.join(bits)}"
@@ -71,6 +72,8 @@ def add_new(jobs, notion, web, state, cfg, known, today) -> None:
             info = details.read_posting(job.url, web, boards, today)
         except Blocked as exc:
             print(f"  blocked, will retry later: {exc}")
+            if "go.vansh.nyc" in job.url and known.probably_have(job.company, job.title):
+                continue
         except Exception as exc:
             print(f"  couldn't read {job.company} / {job.title}: {type(exc).__name__}")
         if info and (info.deadline and info.deadline < today
@@ -89,13 +92,15 @@ def add_new(jobs, notion, web, state, cfg, known, today) -> None:
                 info.notes.append("The link says this posting is for Indigenous applicants. Check before applying.")
         row = notion.add(job, info)
         known.add(job.company, job.title, job.url, places=job.locations)
+        if info and info.title:
+            known.add(job.company, info.title, job.url, places=job.locations)
         state["added"][clean_url(listed_url)] = state["added"][clean_url(job.url)] = today.isoformat()
         state["unsent"].append({
             "title": info.title if info and info.title else job.title, "company": job.company, "url": row.link or job.url,
             "place": job.locations[0].replace(", Canada", "") if job.locations else "",
             "due": day(info.deadline) if info and info.deadline else "",
             "sort": info.deadline.isoformat() if info and info.deadline else "9999",
-            "documents": info.documents if info else []})
+            "documents": info.documents if info else [], "read": bool(info and info.full_text)})
         save_state(state)                                       # nothing is lost if a later step fails
 
 
@@ -104,8 +109,10 @@ def refill(rows, notion, web, state, cfg, today) -> int:
     todo = [r for r in rows if r["Status"] in OPEN and r["Posting link"] and not r["Responsibilities"]
             and not r["About the role"] and not r["Basic qualifications"]
             and state["tries"].get(r.id, 0) < cfg["max_refill_attempts"]]
-    filled, boards = 0, {}
-    for r in todo[:cfg["max_refills_per_run"]]:
+    filled, opened, boards = 0, 0, {}
+    for r in todo:
+        if opened >= cfg["max_refills_per_run"]:
+            break
         try:
             info = details.read_posting(r["Posting link"], web, boards, today)
         except Blocked:
@@ -113,6 +120,7 @@ def refill(rows, notion, web, state, cfg, today) -> int:
         except Exception as exc:
             print(f"  couldn't read {r['Posting link'][:80]}: {type(exc).__name__}")
             info = None
+        opened += 1
         state["tries"][r.id] = state["tries"].get(r.id, 0) + 1
         if info and notion.fill_blanks(r, info):
             filled += 1
@@ -174,15 +182,36 @@ def alerts(state, chosen, unseen, failed, cfg) -> list[dict]:
     return out
 
 
+def check(links: list[str], web, today: date) -> None:
+    for url in links:
+        print(f"\n=== {url[:150]}")
+        try:
+            d = details.read_posting(url, web, {}, today)
+        except Exception as exc:
+            print(f"couldn't open it: {type(exc).__name__}: {str(exc)[:200]}")
+            continue
+        if not d:
+            print("opened it, but found nothing readable")
+            continue
+        print(f"{d.title} | deadline {d.deadline} | pay {d.pay} | term {d.term} | needs {d.documents} | {d.notes}")
+        for part in ("about", "responsibilities", "basic", "preferred"):
+            text = getattr(d, part)
+            print(f"  {part} ({len(text)}): {text[:160]!r}")
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true", help="show what would happen; change and send nothing")
     ap.add_argument("--test-alert", action="store_true", help="only send a hello message to Discord")
+    ap.add_argument("--check", metavar="LINKS", help="show what can be read from these postings (separated by spaces)")
     opts = ap.parse_args(argv)
     cfg = yaml.safe_load((ROOT / "config.yaml").read_text(encoding="utf-8"))
     today = datetime.now(ZoneInfo(cfg["timezone"])).date()
     token, webhook = os.environ.get("NOTION_TOKEN", "").strip(), os.environ.get("DISCORD_WEBHOOK_URL", "").strip()
 
+    if opts.check is not None:
+        check(opts.check.split(), Web(cfg["seconds_between_requests"]), today)
+        return 0
     if opts.test_alert:
         if not webhook:
             print("DISCORD_WEBHOOK_URL isn't set.")

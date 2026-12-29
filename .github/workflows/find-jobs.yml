@@ -9,8 +9,11 @@ on:
       mode:
         description: What to run
         type: choice
-        options: [dry run, real run, test Discord]
+        options: [dry run, real run, test Discord, check links]
         default: dry run
+      links:
+        description: "Only for check links: posting links, separated by spaces"
+        default: ""
 
 permissions:
   contents: write        # to save state.json
@@ -36,6 +39,7 @@ jobs:
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           MODE: ${{ inputs.mode }}
+          LINKS: ${{ inputs.links }}
           PYTHONUNBUFFERED: "1"
         run: |
           if [ -z "$MODE" ] && { [ -z "$NOTION_TOKEN" ] || [ -z "$DISCORD_WEBHOOK_URL" ]; }; then
@@ -45,10 +49,11 @@ jobs:
           case "$MODE" in
             "dry run") python -m finder.main --dry-run ;;
             "test Discord") python -m finder.main --test-alert ;;
+            "check links") python -m finder.main --check "$LINKS" ;;
             *) python -m finder.main ;;
           esac
       - name: Save progress
-        if: ${{ !cancelled() && inputs.mode != 'dry run' && inputs.mode != 'test Discord' }}
+        if: ${{ !cancelled() && inputs.mode != 'dry run' && inputs.mode != 'test Discord' && inputs.mode != 'check links' }}
         run: |
           [ -f state.json ] || exit 0
           git config user.name "job-finder"

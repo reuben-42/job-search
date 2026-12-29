@@ -15,7 +15,7 @@ TITLE_FILLER = set(
     "month months term work program programme opportunity opportunities team the a an of and or for in at to with "
     "january may june august september december pey".split())
 SAME_WORD = {"engineering": "engineer", "development": "developer", "analytics": "analyst", "analysis": "analyst",
-             "ml": "machinelearning", "ai": "ai", "swe": "softwareengineer", "sde": "softwareengineer"}
+             "ml": "machinelearning", "jr": "junior", "sr": "senior", "swe": "softwareengineer", "sde": "softwareengineer"}
 
 
 def fold(text: str) -> str:
@@ -137,6 +137,12 @@ class Matcher:
             if how == "any" and words == k.words and (not where or not k.cities or where & k.cities):
                 return True
         return False
+
+    def probably_have(self, company: str, title: str) -> bool:
+        """Looser check, for links we can't open to compare properly."""
+        words = title_words(title)
+        return any(words and k.words and len(words & k.words) / len(words | k.words) >= 0.7
+                   for k in self.by_company.get(company_key(company, self.aliases), []))
 
     def similar_applied(self, company: str, title: str) -> str:
         """A close but not identical job you already applied to, worth a second look."""

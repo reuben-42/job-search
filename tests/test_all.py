@@ -251,6 +251,21 @@ def test_deadlines(text, want):
     assert details.fill_from_text(Details(), text).deadline == want
 
 
+def test_plain_text_headings_and_fake_expiry():
+    body = "Position Overview\nWe build tools.\nResponsibilities\n* Write code\n* Fix bugs\nMinimum Qualifications\n* Java\nPreferred Qualifications\n* Kotlin\n" + "x" * 200
+    data = {"@type": "JobPosting", "title": "Dev", "description": body, "validThrough": "2027-06-12"}
+    d = details.read_posting("https://a.eightfold.ai/careers/job/1", FakeWeb({"*": f'<script type="application/ld+json">{json.dumps(data)}</script>'}), {}, TODAY)
+    assert d.deadline is None and "Write code" in d.responsibilities and "Java" in d.basic and "Kotlin" in d.preferred
+
+
+def test_page_text_spread_over_blocks():
+    page = ('<span itemprop="title">Dev</span><span itemprop="description">' + "Intro. " * 50 + "</span>"
+            '<div class="joblayouttoken"><b>Main Responsibilities</b><p>' + "Build things. " * 40 + '</p></div>'
+            '<div class="joblayouttoken"><p>Posting End Date: 02/27/27</p></div>')
+    d = details.read_posting("https://careers.cn.ca/job/x/608484617/", FakeWeb({"*": page}), {}, TODAY)
+    assert "Build things" in d.responsibilities and d.deadline == date(2027, 2, 27) and d.title == "Dev"
+
+
 def settle(listed, body):
     return details.fill_from_text(Details(deadline=listed), body, TODAY)
 
@@ -450,6 +465,24 @@ def test_short_link_to_a_job_you_applied_to(world, monkeypatch):
             return SimpleNamespace(url=WD, text="", json=dict)
     monkeypatch.setattr(main, "Web", lambda wait: Redirects({}))
     assert main.main([]) == 0 and world.notion.posts == []
+
+
+def test_blocked_rows_do_not_use_up_the_retries(world):
+    for i in range(40):
+        world.notion.pages[f"b{i}"] = row(f"b{i}", Role="x", Status="Found", **{"Posting link": f"https://busy.com/{i}"})
+        world.pages[f"https://busy.com/{i}"] = Blocked("busy")
+    world.notion.pages["ok"] = row("ok", Role="y", Status="Found", **{"Posting link": "https://jobs.acme.com/dev/9"})
+    world.pages["https://jobs.acme.com/dev/9"] = standard()
+    main.main([])
+    assert world.notion.posts and world.notion.posts[0][0] == "/pages/ok"
+
+
+def test_unopenable_short_link_that_looks_like_a_repeat(world):
+    world.notion.pages["k"] = row("k", Role="Guidance, Navigation and Control (GNC) Software Intern (May 2027) (8 months)", Company="Kepler Communications", Status="Found", Location="Toronto", **{"About the role": "x"})
+    world.jobs = [job("Guidance, Navigation and Control Software Intern", "Kepler Communications Inc.", "https://go.vansh.nyc/28w", terms=["Summer 2027"])]
+    world.pages = {"*": Blocked("no")}
+    main.main([])
+    assert world.notion.posts == []
 
 
 def test_dry_run_changes_nothing(world):
