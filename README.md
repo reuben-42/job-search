@@ -6,8 +6,8 @@ a Discord message about new jobs and upcoming deadlines.
 
 ## Set it up (about 15 minutes, once)
 
-**1. Make this repository private.** Settings, General, then Change visibility at the bottom. After each run the
-script saves `state.json` here, which lists the jobs it added to your tracker, and run logs show them too.
+**1. Know what's public.** If this repository is public, anyone can see `state.json` and the run logs, which list the
+jobs it adds to your tracker. The tokens stay hidden either way.
 
 **2. Get a Notion token.** In Notion's Developer portal, open Connections and create an **internal** connection
 called "Job finder" that uses an API token. Copy the token. Then open your Job Tracker page, choose ••• at the

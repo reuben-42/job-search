@@ -1,6 +1,6 @@
 """Offline tests: python -m pytest"""
 import json
-from datetime import date
+from datetime import date, timedelta
 from types import SimpleNamespace
 
 import pytest
@@ -91,7 +91,7 @@ def test_level():
 
 
 def test_start_date():
-    old, first = job(posted=date(2026, 12, 20)), job(posted=date(2026, 12, 21), url="https://acme.com/jobs/99999")
+    old, first = job(posted=CFG["start_date"] - timedelta(days=1)), job(posted=CFG["start_date"], url="https://acme.com/jobs/99999")
     assert rules.choose([old, first], CFG, matcher())[0] == [first]
 
 
