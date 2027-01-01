@@ -163,7 +163,7 @@
   "xboxgaming.wd1.myworkdayjobs.com/external/job/vancouver/xmlname-2027-summer-co-ops---data-analytics---demonware--vancouver-_r028406": "2026-12-31",
   "xboxgaming.wd1.myworkdayjobs.com/external/job/vancouver/xmlname-2027-summer-co-ops---software-development---demonware--vancouver-_r028404": "2026-12-31"
  },
- "last_run": "2026-12-31",
+ "last_run": "2027-01-01",
  "reminded": {},
  "tries": {
   "445e3c14-0d2e-810b-9d68-d168ce7427c1": 3,
@@ -227,7 +227,10 @@
   "445e3c14-0d2e-81ea-ba93-db115de0ad99": 1,
   "445e3c14-0d2e-81f6-8396-f93448a73640": 1,
   "445e3c14-0d2e-81fa-bcef-c6ced1eebe54": 1,
-  "446e3c14-0d2e-815f-b265-c750bdae8482": 3
+  "446e3c14-0d2e-815f-b265-c750bdae8482": 3,
+  "447e3c14-0d2e-8179-a49a-e21a75b54487": 1,
+  "447e3c14-0d2e-81a1-a6a5-daeae8c89c0a": 1,
+  "447e3c14-0d2e-81d5-96f8-db2acba087ce": 1
  },
  "unsent": []
 }
